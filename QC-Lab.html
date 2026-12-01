@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>کنترل کیفی آزمایشگاه</title>
+<style>
+:root{
+  --bg:#f3f5f7; --card:#fff; --ink:#18232f; --muted:#5f6c7a; --line:#dde3e9;
+  --accent:#0f6e74; --accent-soft:#e3f1f1;
+  --ok:#1f8a4c; --ok-soft:#e5f4ea; --warn:#b7791f; --warn-soft:#fdf3dc;
+  --rej:#c0392b; --rej-soft:#fbe7e4; --na:#7b8794;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Tahoma","Vazirmatn",sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{margin:0;font-size:17px;letter-spacing:.3px}
+.brand small{opacity:.75;font-size:12px}
+.topbar .actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn,button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 12px;line-height:1.4;display:inline-flex;align-items:center;gap:6px}
+.btn:hover,button:hover{border-color:var(--accent)}
+.topbar .btn,.topbar button{background:transparent;color:#fff;border-color:#ffffff40}
+.topbar .btn:hover,.topbar button:hover{background:#ffffff18}
+.primary{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.danger{color:var(--rej)!important;border-color:#e8b4ae!important}
+.ghost{background:transparent;border-color:transparent}
+.sm{padding:3px 8px;font-size:12.5px}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 54px)}
+aside{background:var(--card);border-left:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:8px}
+.side-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px;font-weight:600}
+#testList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#testList li{padding:9px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#testList li:hover{background:var(--bg)}
+#testList li.sel{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#testList .sub{font-size:11.5px;color:var(--muted);font-weight:400}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--na)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.rej{background:var(--rej)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.linkbtn{background:none;border:none;color:var(--accent);padding:4px;justify-content:flex-start}
+main{padding:18px 22px 40px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.thead h2{margin:0;font-size:20px}
+.thead .meta{color:var(--muted);font-size:13px;margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border-radius:20px;padding:3px 10px;font-size:12.5px;border:1px solid var(--line);background:var(--card)}
+.badge{display:inline-block;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-rej{background:var(--rej-soft);color:var(--rej)}.b-na{background:#eef0f2;color:var(--na)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;color:var(--muted)}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-right:auto;font-size:13px;color:var(--muted)}
+.filters input,.filters select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.f input,.f select,.f textarea{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);min-width:0}
+.f input:focus,.f select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.f input.num{width:120px;direction:ltr;text-align:left}
+.verdict{border-radius:9px;padding:12px 14px;margin-bottom:14px;border:1px solid}
+.verdict.ok{background:var(--ok-soft);border-color:#b9e0c7}.verdict.warn{background:var(--warn-soft);border-color:#f1d9a3}
+.verdict.rej{background:var(--rej-soft);border-color:#f0bdb6}.verdict.na{background:#eef0f2;border-color:var(--line)}
+.verdict b{font-size:15px}.verdict ul{margin:6px 0 0;padding-right:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+th{background:#f7f9fa;color:var(--muted);font-weight:600;font-size:12.5px;position:sticky;top:0}
+td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.rej td{background:#fdf4f3}tr.warn td{background:#fffaf0}tr.excl td{opacity:.5}
+.zs{color:var(--muted);font-size:11.5px}
+.zs.w{color:var(--warn);font-weight:600}.zs.r{color:var(--rej);font-weight:600}
+td input{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+td input.num{width:110px;direction:ltr;text-align:left}
+.tablewrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+.tablewrap table th{border-top:none}
+.rules{display:flex;flex-wrap:wrap;gap:4px}
+.rtag{font-size:11.5px;border-radius:4px;padding:1px 6px;direction:ltr;unicode-bidi:isolate}
+.rtag.rej{background:var(--rej-soft);color:var(--rej)}.rtag.warn{background:var(--warn-soft);color:var(--warn)}
+.chartbox{position:relative;direction:ltr}
+.chartbox canvas{width:100%;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:3;direction:rtl}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:5px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.sig{font-size:26px;font-weight:700;direction:ltr;display:inline-block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:20px;font-weight:700;margin-top:4px}
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.rulegrid label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.rulegrid label:hover{border-color:var(--accent)}
+.rulegrid b{direction:ltr;unicode-bidi:isolate;display:inline-block;min-width:58px}
+.rulegrid small{color:var(--muted);display:block}
+.empty{text-align:center;padding:70px 20px;color:var(--muted)}
+.empty h2{color:var(--ink)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.8}
+.help h4{margin:18px 0 6px}.help p,.help li{line-height:1.9}
+.help code{direction:ltr;unicode-bidi:isolate;background:#f0f3f5;border-radius:4px;padding:1px 5px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+#toast.show{opacity:1}#toast.err{background:var(--rej)}
+.print-only{display:none}
+@media (max-width:820px){.layout{grid-template-columns:1fr}aside{border-left:none;border-bottom:1px solid var(--line)}main{padding:14px}}
+@media print{
+  body{background:#fff;font-size:11.5px}
+  .no-print,aside,.topbar,.tabs{display:none!important}
+  .layout{display:block}main{padding:0}
+  .card{break-inside:avoid;border-color:#ccc}
+  .tablewrap{max-height:none;overflow:visible;border:none}
+  .print-only{display:block}
+  th{position:static}
+}
+</style>
+</head>
+<body>
+<header class="topbar no-print">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0f6e74"/><path d="M5 22h22M5 16h22M5 10h22" stroke="#ffffff40" stroke-width="1"/><path d="M5 18l4-5 4 3 4-7 4 9 4-4 2 1" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div><h1>QC Lab</h1><small>کنترل کیفی آزمایشگاه · قوانین وستگارد · SD · CV · سیگما</small></div>
+  </div>
+  <div class="actions">
+    <button id="btnBackup" title="ذخیرهٔ همهٔ داده‌ها در یک فایل">⬇ پشتیبان‌گیری</button>
+    <label class="btn" title="بازگردانی داده‌ها از فایل پشتیبان">⬆ بازیابی<input type="file" id="fileRestore" accept=".json,application/json" hidden></label>
+    <button id="btnPrint">🖨 چاپ گزارش</button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="no-print">
+    <div class="side-head"><span>آزمایش‌ها</span><button class="sm primary" id="btnAddTest">+ آزمایش جدید</button></div>
+    <ul id="testList"></ul>
+    <div class="side-foot">
+      <button class="linkbtn" id="btnHelp">📘 راهنما و فرمول‌ها</button>
+      <button class="linkbtn" id="btnDemo">🧪 افزودن داده‌های نمونه</button>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Storage & helpers ================= */
+const LS_KEY = 'qclab.v1';
+let state = load();
+const ui = { tab:'data', from:'', to:'', chartN:'60', editing:null, lastRun:null, print:false };
+
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s && Array.isArray(s.tests)) return s; }catch(e){}
+  return { tests:[], selected:null };
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ toast('ذخیره‌سازی در مرورگر ممکن نشد — از «پشتیبان‌گیری» استفاده کنید','err'); }
+}
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function num(s){
+  if(s == null) return null;
+  s = String(s).trim()
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[٫,]/g, '.').replace(/[−–]/g,'-');
+  if(s === '') return null;
+  const v = Number(s); return isFinite(v) ? v : null;
+}
+const fmt = (v,d=2) => (v==null || !isFinite(v)) ? '—' : Number(v).toFixed(d);
+const zf = z => (z>=0?'+':'') + z.toFixed(2);
+const I = s => '\u2066' + s + '\u2069';  // LTR isolate for numbers/units inside Persian text
+const todayISO = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+let jfmt = null; try{ jfmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}); }catch(e){}
+const jdate = iso => { try{ return jfmt ? jfmt.format(new Date(iso+'T12:00:00')) : ''; }catch(e){ return ''; } };
+const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+function toast(msg, kind){ const t=$('#toast'); t.textContent=msg; t.className='show '+(kind||''); clearTimeout(toast._t); toast._t=setTimeout(()=>t.className='',2600); }
+const cur = () => state.tests.find(t => t.id === state.selected) || null;
+const sortedRuns = t => [...t.runs].sort((a,b) => a.date<b.date?-1 : a.date>b.date?1 : a.ts-b.ts);
+const inRange = d => (!ui.from || d >= ui.from) && (!ui.to || d <= ui.to);
+
+/* ================= Westgard rules ================= */
+const RULES = [
+  {k:'1_2s',   label:'1-2s',    type:'warn', desc:`یک نتیجه خارج از ${I('±2SD')} — هشدار؛ سایر قواعد بررسی می‌شوند`},
+  {k:'1_3s',   label:'1-3s',    type:'rej',  desc:`یک نتیجه خارج از ${I('±3SD')} — خطای تصادفی`},
+  {k:'2_2s',   label:'2-2s',    type:'rej',  desc:`دو نتیجهٔ متوالی (یا دو سطح در یک ران) بیش از ${I('2SD')} در یک سمت — خطای سیستماتیک`},
+  {k:'R_4s',   label:'R-4s',    type:'rej',  desc:`در یک ران، یک سطح بالای ${I('+2SD')} و سطح دیگر زیر ${I('−2SD')} — خطای تصادفی`},
+  {k:'2of3_2s',label:'2of3-2s', type:'rej',  desc:`دو از سه نتیجهٔ اخیر بیش از ${I('2SD')} در یک سمت (مناسب ۳ سطح کنترل)`},
+  {k:'3_1s',   label:'3-1s',    type:'rej',  desc:`سه نتیجهٔ متوالی بیش از ${I('1SD')} در یک سمت (مناسب ۳ سطح کنترل)`},
+  {k:'4_1s',   label:'4-1s',    type:'rej',  desc:`چهار نتیجهٔ متوالی بیش از ${I('1SD')} در یک سمت — خطای سیستماتیک`},
+  {k:'8x',     label:'8x',      type:'rej',  desc:`هشت نتیجهٔ متوالی در یک سمت میانگین — شیفت`},
+  {k:'10x',    label:'10x',     type:'rej',  desc:`ده نتیجهٔ متوالی در یک سمت میانگین — شیفت`},
+  {k:'12x',    label:'12x',     type:'rej',  desc:`دوازده نتیجهٔ متوالی در یک سمت میانگین (مناسب ۳ سطح کنترل)`},
+  {k:'7T',     label:'7T',      type:'warn', desc:`هفت نتیجهٔ متوالی با روند صعودی یا نزولی — هشدار روند`}
+];
+const RULE = Object.fromEntries(RULES.map(r => [r.k, r]));
+const CLASSIC = {'1_2s':1,'1_3s':1,'2_2s':1,'R_4s':1,'4_1s':1,'10x':1};
+const CLASSIC3 = {'1_2s':1,'1_3s':1,'2of3_2s':1,'R_4s':1,'3_1s':1,'12x':1};
+
+function sigmaRules(sigma){
+  // Westgard Sigma Rules™ (simplified selection)
+  if(sigma == null || !isFinite(sigma)) return null;
+  if(sigma >= 6) return {rules:{'1_3s':1}, n:'۲ کنترل در هر ران'};
+  if(sigma >= 5) return {rules:{'1_3s':1,'2_2s':1,'R_4s':1}, n:'۲ کنترل در هر ران'};
+  if(sigma >= 4) return {rules:{'1_2s':1,'1_3s':1,'2_2s':1,'R_4s':1,'4_1s':1}, n:'۴ کنترل (۲ سطح × ۲ ران یا ۴ در یک ران)'};
+  return {rules:{'1_2s':1,'1_3s':1,'2_2s':1,'R_4s':1,'4_1s':1,'8x':1}, n:'حداکثر کنترل ممکن (۴ یا بیشتر در هر ران) + بهبود روش'};
+}
+
+function levelParams(t){
+  return t.levels.map((L,i) => {
+    if(L.mean != null && L.sd > 0) return {mean:L.mean, sd:L.sd, src:'set'};
+    const st = levelStats(t, i, false);
+    if(st.n >= 2 && st.sd > 0) return {mean:st.mean, sd:st.sd, src:'calc'};
+    return {mean:null, sd:null, src:'none'};
+  });
+}
+
+function checkRules(seq, en, names){
+  const cur = seq[seq.length-1], out = [];
+  const add = (k,d) => { if(en[k] && !out.some(o => o.k === k)) out.push({k, d}); };
+  const C = cur.map((z,i) => ({z,i})).filter(o => o.z != null);
+  if(!C.length) return out;
+  const nm = i => names[i] || ('سطح ' + faNum(i+1));
+  const sideAll = (a,th) => a.every(z => z > th) ? 1 : a.every(z => z < -th) ? -1 : 0;
+  const sd = (s,th) => (s>0 ? 'بالای ' : 'زیر ') + I((s>0?'+':'−') + th + 'SD');
+  const side0 = s => s>0 ? 'بالای میانگین' : 'زیر میانگین';
+
+  for(const o of C) if(Math.abs(o.z) > 3) add('1_3s', `${nm(o.i)}: ${I(zf(o.z)+' SD')}`);
+  const hi = C.filter(o => o.z > 2), lo = C.filter(o => o.z < -2);
+  if(hi.length && lo.length) add('R_4s', `${nm(hi[0].i)} (${I(zf(hi[0].z))}) و ${nm(lo[0].i)} (${I(zf(lo[0].z))}) در همین ران`);
+  if(hi.length >= 2) add('2_2s', `${hi.map(o=>nm(o.i)).join(' و ')} در همین ران ${sd(1,2)}`);
+  else if(lo.length >= 2) add('2_2s', `${lo.map(o=>nm(o.i)).join(' و ')} در همین ران ${sd(-1,2)}`);
+
+  // within each level, across runs
+  for(const o of C){
+    const h = seq.map(r => r[o.i]).filter(z => z != null);
+    const w = n => h.length >= n ? h.slice(-n) : null;
+    let a, s;
+    if((a = w(2)) && (s = sideAll(a,2))) add('2_2s', `${nm(o.i)}: دو ران متوالی ${sd(s,2)}`);
+    if((a = w(3)) && Math.abs(o.z) > 2){
+      const c = a.filter(z => Math.sign(z) === Math.sign(o.z) && Math.abs(z) > 2).length;
+      if(c >= 2) add('2of3_2s', `${nm(o.i)}: ۲ از ۳ ران اخیر ${sd(Math.sign(o.z),2)}`);
+    }
+    if((a = w(3)) && (s = sideAll(a,1))) add('3_1s', `${nm(o.i)}: ۳ ران متوالی ${sd(s,1)}`);
+    if((a = w(4)) && (s = sideAll(a,1))) add('4_1s', `${nm(o.i)}: ۴ ران متوالی ${sd(s,1)}`);
+    for(const N of [8,10,12]) if((a = w(N)) && (s = sideAll(a,0))) add(N+'x', `${nm(o.i)}: ${faNum(N)} ران متوالی ${side0(s)}`);
+    if((a = w(7))){
+      let inc = true, dec = true;
+      for(let j=1;j<7;j++){ if(!(a[j] > a[j-1])) inc = false; if(!(a[j] < a[j-1])) dec = false; }
+      if(inc || dec) add('7T', `${nm(o.i)}: ۷ ران متوالی ${inc?'صعودی':'نزولی'}`);
+    }
+  }
+  // across levels (materials) and runs
+  if(names.length > 1){
+    const flat = seq.flatMap(r => r.filter(z => z != null));
+    const curVals = C.map(o => o.z);
+    const w = n => flat.length >= n ? flat.slice(-n) : null;
+    let a, s;
+    if((a = w(3))) for(const sg of [1,-1])
+      if(a.filter(z => z*sg > 2).length >= 2 && curVals.some(z => z*sg > 2)) add('2of3_2s', `ترکیب سطوح: ۲ از ۳ نتیجهٔ اخیر ${sd(sg,2)}`);
+    if((a = w(3)) && (s = sideAll(a,1))) add('3_1s', `ترکیب سطوح: ۳ نتیجهٔ متوالی ${sd(s,1)}`);
+    if((a = w(4)) && (s = sideAll(a,1))) add('4_1s', `ترکیب سطوح و ران‌ها: ۴ نتیجهٔ متوالی ${sd(s,1)}`);
+    for(const N of [8,10,12]) if((a = w(N)) && (s = sideAll(a,0))) add(N+'x', `ترکیب سطوح و ران‌ها: ${faNum(N)} نتیجهٔ متوالی ${side0(s)}`);
+  }
+  if(!out.some(o => RULE[o.k].type === 'rej'))
+    for(const o of C) if(Math.abs(o.z) > 2) add('1_2s', `${nm(o.i)}: ${I(zf(o.z)+' SD')}`);
+  const order = RULES.map(r => r.k);
+  return out.sort((a,b) => order.indexOf(a.k) - order.indexOf(b.k));
+}
+
+function evaluate(t){
+  const P = levelParams(t), names = t.levels.map(L => L.name), res = {}, hist = [];
+  for(const r of sortedRuns(t)){
+    const z = t.levels.map((L,i) => { const v = r.values[i]; return (v == null || !P[i].sd) ? null : (v - P[i].mean) / P[i].sd; });
+    let viol = [], status;
+    if(z.every(v => v == null)) status = 'na';
+    else {
+      viol = checkRules([...hist, z], t.rules, names);
+      status = viol.some(o => RULE[o.k].type === 'rej') ? 'rej' : viol.length ? 'warn' : 'ok';
+    }
+    res[r.id] = {z, viol, status};
+    if(!r.exclude) hist.push(z);
+  }
+  return {res, P};
+}
+
+/* ================= Statistics & Sigma ================= */
+function levelStats(t, i, useRange=true){
+  const vals = t.runs.filter(r => !r.exclude && (!useRange || inRange(r.date))).map(r => r.values[i]).filter(v => v != null);
+  const n = vals.length;
+  if(!n) return {n:0};
+  const mean = vals.reduce((a,b) => a+b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(vals.reduce((a,v) => a + (v-mean)**2, 0) / (n-1)) : null;
+  const cv = (sd != null && mean) ? Math.abs(sd/mean*100) : null;
+  return {n, mean, sd, cv, min:Math.min(...vals), max:Math.max(...vals)};
+}
+function sigmaOf(t, i, st){
+  const L = t.levels[i];
+  const ref = L.ref != null ? L.ref : null;
+  const bias = (ref && st.n) ? (st.mean - ref) / ref * 100 : null;
+  const b = bias == null ? 0 : Math.abs(bias);
+  const sigma = (t.tea > 0 && st.cv > 0) ? (t.tea - b) / st.cv : null;
+  const te = st.cv != null ? b + 1.65 * st.cv : null;
+  return {bias, sigma, te, biasAssumed: bias == null};
+}
+function sigmaLabel(s){
+  if(s == null) return {t:'—', c:'b-na'};
+  if(s >= 6) return {t:'کلاس جهانی', c:'b-ok'};
+  if(s >= 5) return {t:'عالی', c:'b-ok'};
+  if(s >= 4) return {t:'خوب', c:'b-ok'};
+  if(s >= 3) return {t:'حاشیه‌ای', c:'b-warn'};
+  if(s >= 2) return {t:'ضعیف', c:'b-rej'};
+  return {t:'غیرقابل‌قبول', c:'b-rej'};
+}
+function minSigma(t){
+  let m = null;
+  t.levels.forEach((L,i) => { const s = sigmaOf(t,i,levelStats(t,i)).sigma; if(s != null && (m == null || s < m)) m = s; });
+  return m;
+}
+
+/* ================= Rendering ================= */
+const STATUS = {ok:['پذیرفته','b-ok'], warn:['هشدار','b-warn'], rej:['رد','b-rej'], na:['بدون SD','b-na']};
+const badge = s => `<span class="badge ${STATUS[s][1]}">${STATUS[s][0]}</span>`;
+const rtags = viol => `<div class="rules">${viol.map(o => `<span class="rtag ${RULE[o.k].type}" title="${esc(o.d)}">${RULE[o.k].label}</span>`).join('')}</div>`;
+
+function render(){
+  renderSidebar();
+  const t = cur(), main = $('#main');
+  if(ui.tab === 'help' && !t){ main.innerHTML = helpHTML(); return; }
+  if(!t){
+    main.innerHTML = `<div class="empty"><h2>به QC Lab خوش آمدید</h2>
+      <p>برای شروع یک آزمایش (مثلاً گلوکز) با سطوح کنترل آن تعریف کنید، یا داده‌های نمونه را ببینید.</p>
+      <p><button class="primary" data-act="newTest">+ تعریف آزمایش جدید</button> <button data-act="demo">🧪 داده‌های نمونه</button></p></div>`;
+    return;
+  }
+  const {res, P} = evaluate(t);
+  const runs = sortedRuns(t);
+  const last = runs.length ? res[runs[runs.length-1].id] : null;
+  const ms = minSigma(t);
+  const sl = sigmaLabel(ms);
+  const head = `<div class="thead">
+    <div><h2>${esc(t.name)} ${t.unit ? `<span class="note">(${esc(t.unit)})</span>` : ''}</h2>
+      <div class="meta">${t.levels.length} سطح کنترل · TEa = ${t.tea != null ? fmt(t.tea,1)+'%' : '<b style="color:var(--rej)">تعریف نشده</b>'} · ${runs.length} ران ثبت‌شده
+      ${last ? ' · آخرین ران: ' + badge(last.status) : ''}</div></div>
+    <div class="chips">${ms != null ? `<span class="chip">کمترین سیگما: <b class="ltr">${fmt(ms,2)}σ</b> <span class="badge ${sl.c}">${sl.t}</span></span>` : ''}
+      <span class="chip">قواعد فعال: <span class="ltr">${RULES.filter(r => t.rules[r.k]).map(r => r.label).join(', ') || '—'}</span></span></div>
+  </div>`;
+  if(ui.print){ main.innerHTML = head + printHTML(t, res, P); drawCharts(t, res, P); drawMDC(t); return; }
+  const tabs = [['data','ثبت و جدول داده‌ها'],['chart','نمودار لوی-جنینگز'],['stats','آمار، CV و سیگما'],['settings','تنظیمات آزمایش'],['help','راهنما']];
+  const showFilter = ['data','chart','stats'].includes(ui.tab);
+  main.innerHTML = head +
+    `<div class="tabs">${tabs.map(([k,l]) => `<button class="${ui.tab===k?'on':''}" data-act="tab" data-k="${k}">${l}</button>`).join('')}
+     ${showFilter ? `<div class="filters"><span>بازهٔ زمانی:</span><input type="date" data-ui="from" value="${ui.from}"><span>تا</span><input type="date" data-ui="to" value="${ui.to}">
+     ${ui.from||ui.to ? '<button class="sm" data-act="clearRange">همه</button>' : ''}</div>` : ''}</div>` +
+    (ui.tab==='data' ? dataHTML(t,res,P) : ui.tab==='chart' ? chartHTML(t) : ui.tab==='stats' ? statsHTML(t,res,P) : ui.tab==='settings' ? settingsHTML(t) : helpHTML());
+  if(ui.tab === 'chart') drawCharts(t, res, P);
+  if(ui.tab === 'stats') drawMDC(t);
+}
+
+function renderSidebar(){
+  const ul = $('#testList');
+  ul.innerHTML = state.tests.map(t => {
+    const runs = sortedRuns(t); let st = '';
+    if(runs.length){ const {res} = evaluate(t); st = res[runs[runs.length-1].id].status; }
+    return `<li class="${t.id===state.selected?'sel':''}" data-id="${t.id}"><div>${esc(t.name)}<div class="sub">${esc(t.unit||'')} · ${faNum(runs.length)} ران</div></div><span class="dot ${st}"></span></li>`;
+  }).join('') || '<li class="note" style="cursor:default">هنوز آزمایشی تعریف نشده است.</li>';
+}
+
+/* ---------- Data tab ---------- */
+function dataHTML(t, res, P){
+  const editing = ui.editing ? t.runs.find(r => r.id === ui.editing) : null;
+  const noSD = P.filter(p => p.src !== 'set');
+  let warn = '';
+  if(noSD.length) warn = `<div class="verdict na no-print" style="margin-bottom:12px">⚠ برای ${noSD.length} سطح، میانگین و SD هدف تعریف نشده است. ${P.some(p=>p.src==='calc') ? 'قواعد وستگارد موقتاً با میانگین و SD محاسبه‌شده از داده‌ها اجرا می‌شوند.' : 'تا حداقل ۲ داده یا تعریف SD، قواعد اجرا نمی‌شوند.'} <a href="#" data-act="tab" data-k="settings">تعریف در تنظیمات</a></div>`;
+  let verdict = '';
+  const lr = ui.lastRun && res[ui.lastRun];
+  if(lr){
+    const r = t.runs.find(x => x.id === ui.lastRun);
+    const txt = {ok:'✔ ران پذیرفته شد — نتایج بیماران قابل گزارش است.', warn:'⚠ هشدار — هیچ قاعدهٔ رد نقض نشد؛ ران پذیرفته است ولی روند را زیر نظر بگیرید.', rej:'✖ ران رد شد — نتایج بیماران را گزارش نکنید.', na:'برای این ران SD تعریف نشده است.'}[lr.status];
+    const randomE = lr.viol.some(o => ['1_3s','R_4s'].includes(o.k));
+    const sysE = lr.viol.some(o => ['2_2s','2of3_2s','3_1s','4_1s','8x','10x','12x'].includes(o.k));
+    const advice = lr.status !== 'rej' ? '' : `<div class="note" style="margin-top:6px"><b>اقدام پیشنهادی:</b> ${randomE ? 'خطای تصادفی محتمل است: پیپتینگ، حباب/لخته، اختلاط نمونه، پایداری لامپ/الکترود و بازسازی کنترل را بررسی کنید. ' : ''}${sysE ? 'خطای سیستماتیک محتمل است: کالیبراسیون، تعویض لات معرف/کالیبراتور، دما، نگهداری کنترل و نگهداری دستگاه را بررسی کنید. ' : ''}پس از رفع علت، کنترل‌ها را تکرار و در صورت نیاز نمونه‌های بیماران از آخرین ران قابل قبول را دوباره آزمایش کنید.</div>`;
+    verdict = `<div class="verdict ${lr.status}"><b>${txt}</b> <span class="note">(${esc(r?.date||'')})</span>
+      ${lr.viol.length ? `<ul>${lr.viol.map(o => `<li><b class="ltr">${RULE[o.k].label}</b>: ${esc(o.d)}</li>`).join('')}</ul>` : ''}${advice}</div>`;
+  }
+  const form = `<div class="card no-print"><h3>${editing ? 'ویرایش ران' : 'ثبت نتیجهٔ کنترل جدید'}</h3>
+    <form id="runForm" class="form" autocomplete="off">
+      <div class="f">تاریخ<input type="date" id="fDate" value="${editing ? editing.date : todayISO()}" required></div>
+      ${t.levels.map((L,i) => `<div class="f">${esc(L.name)}${P[i].mean!=null ? ` <span class="ltr">(${fmt(P[i].mean,t.dec)}±${fmt(P[i].sd,t.dec)})</span>` : ''}
+        <input class="num" id="fV${i}" inputmode="decimal" value="${editing && editing.values[i]!=null ? editing.values[i] : ''}" placeholder="مقدار"></div>`).join('')}
+      <div class="f" style="flex:1;min-width:160px">یادداشت (اختیاری)<input id="fNote" value="${editing ? esc(editing.note||'') : ''}" placeholder="مثلاً: لات جدید معرف"></div>
+      <button class="primary" type="submit">${editing ? 'ذخیرهٔ تغییرات' : 'ثبت و ارزیابی'}</button>
+      ${editing ? '<button type="button" data-act="cancelEdit">انصراف</button>' : ''}
+    </form></div>`;
+  const runs = sortedRuns(t).filter(r => inRange(r.date)).reverse();
+  const table = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <h3 style="margin:0">نتایج ثبت‌شده (${faNum(runs.length)})</h3>
+      <div class="no-print" style="display:flex;gap:6px"><button class="sm" data-act="csv">خروجی Excel/CSV</button></div></div>
+    ${runs.length ? runsTable(t, runs, res, true) : '<div class="note">هنوز نتیجه‌ای در این بازه ثبت نشده است.</div>'}</div>`;
+  return warn + verdict + form + table;
+}
+
+function runsTable(t, runs, res, actions){
+  return `<div class="tablewrap"><table><thead><tr><th>#</th><th>تاریخ</th>
+    ${t.levels.map(L => `<th>${esc(L.name)}<br><span class="zs">مقدار (z)</span></th>`).join('')}
+    <th>وضعیت</th><th>قواعد نقض‌شده</th><th>یادداشت</th>${actions ? '<th class="no-print"></th>' : ''}</tr></thead><tbody>
+    ${runs.map((r, idx) => { const e = res[r.id];
+      return `<tr class="${r.exclude ? 'excl' : e.status}">
+        <td class="n">${runs.length - idx}</td>
+        <td><span class="ltr">${r.date}</span><div class="zs">${jdate(r.date)}</div></td>
+        ${t.levels.map((L,i) => { const v = r.values[i], z = e.z[i];
+          const zc = z == null ? '' : Math.abs(z) > 3 ? 'r' : Math.abs(z) > 2 ? 'w' : '';
+          return `<td class="n">${v == null ? '—' : fmt(v,t.dec)} ${z != null ? `<span class="zs ${zc}">(${zf(z)})</span>` : ''}</td>`; }).join('')}
+        <td>${badge(e.status)}${r.exclude ? ' <span class="badge b-na">حذف از آمار</span>' : ''}</td>
+        <td>${rtags(e.viol)}</td>
+        <td style="max-width:200px">${esc(r.note || '')}</td>
+        ${actions ? `<td class="no-print" style="white-space:nowrap">
+          <button class="sm ghost" data-act="edit" data-id="${r.id}" title="ویرایش">✎</button>
+          <button class="sm ghost" data-act="excl" data-id="${r.id}" title="${r.exclude ? 'بازگرداندن به محاسبات' : 'حذف از محاسبات آماری'}">${r.exclude ? '↺' : '⊘'}</button>
+          <button class="sm ghost danger" data-act="delRun" data-id="${r.id}" title="حذف">🗑</button></td>` : ''}
+      </tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+
+/* ---------- Chart tab ---------- */
+function chartHTML(t){
+  return `<div class="card no-print" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px">
+      <span class="note">نمایش:</span>
+      <select data-ui="chartN" class="f" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px">
+        ${[['30','۳۰ ران اخیر'],['60','۶۰ ران اخیر'],['120','۱۲۰ ران اخیر'],['all','همه']].map(([v,l]) => `<option value="${v}" ${ui.chartN===v?'selected':''}>${l}</option>`).join('')}
+      </select>
+      <div class="legend"><span><i style="background:var(--accent)"></i>پذیرفته</span><span><i style="background:var(--warn)"></i>هشدار</span><span><i style="background:var(--rej)"></i>رد</span><span><i style="border:2px solid var(--na);background:#fff"></i>حذف از آمار</span></div>
+    </div>` +
+    t.levels.map((L,i) => `<div class="card"><h3>${esc(L.name)} ${L.lot ? `<span class="note">— لات ${esc(L.lot)}</span>` : ''}</h3>
+      <div class="chartbox"><canvas id="lj${i}" height="280"></canvas><div class="tip" id="tip${i}"></div></div></div>`).join('');
+}
+
+function drawCharts(t, res, P){
+  t.levels.forEach((L,i) => {
+    const cv = document.getElementById('lj'+i); if(!cv) return;
+    let runs = sortedRuns(t).filter(r => inRange(r.date) && r.values[i] != null);
+    if(ui.chartN !== 'all' && !ui.print) runs = runs.slice(-Number(ui.chartN));
+    if(ui.print) runs = runs.slice(-60);
+    drawLJ(cv, document.getElementById('tip'+i), runs.map(r => ({r, v:r.values[i], z:res[r.id].z[i], e:res[r.id]})), P[i], t.dec);
+  });
+}
+
+function setupCanvas(cv, h){
+  const w = cv.parentElement.clientWidth || 800, dpr = window.devicePixelRatio || 1;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  ctx.font = '11px "Segoe UI", Tahoma, sans-serif';
+  return {ctx, w, h};
+}
+
+function drawLJ(cv, tip, pts, p, dec){
+  const {ctx, w, h} = setupCanvas(cv, 280);
+  const css = getComputedStyle(document.documentElement), col = k => css.getPropertyValue(k).trim();
+  if(p.sd == null){ ctx.fillStyle = col('--muted'); ctx.textAlign='center'; ctx.fillText('Mean/SD not defined — set it in the settings tab', w/2, h/2); return; }
+  const L = 74, R = 16, T = 14, B = 34;
+  const zmax = Math.max(3.6, ...pts.map(o => Math.abs(o.z ?? 0) + 0.4));
+  const y = z => T + (h-T-B) * (1 - (z + zmax) / (2*zmax));
+  const n = pts.length, x = k => n <= 1 ? (L + w - R) / 2 : L + (w - L - R) * k / (n - 1);
+  const lines = [[3,col('--rej')],[2,col('--warn')],[1,'#b7c2cc'],[0,col('--ink')],[-1,'#b7c2cc'],[-2,col('--warn')],[-3,col('--rej')]];
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for(const [z,c] of lines){
+    ctx.strokeStyle = c; ctx.lineWidth = z===0 ? 1.4 : 1; ctx.setLineDash(z===0 ? [] : Math.abs(z)===1 ? [3,4] : [6,4]);
+    ctx.beginPath(); ctx.moveTo(L, y(z)); ctx.lineTo(w-R, y(z)); ctx.stroke();
+    ctx.fillStyle = z===0 ? col('--ink') : c;
+    ctx.fillText((z===0 ? 'Mean ' : (z>0?'+':'') + z + 'SD ') + fmt(p.mean + z*p.sd, dec), L-6, y(z));
+  }
+  ctx.setLineDash([]);
+  if(!n){ ctx.textAlign='center'; ctx.fillStyle=col('--muted'); ctx.fillText('No data in selected range', (L+w-R)/2, h/2 - 30); cv._pts=[]; return; }
+  ctx.strokeStyle = '#9aa7b3'; ctx.lineWidth = 1; ctx.beginPath();
+  pts.forEach((o,k) => { const yy = y(o.z); k ? ctx.lineTo(x(k), yy) : ctx.moveTo(x(k), yy); }); ctx.stroke();
+  const pos = [];
+  pts.forEach((o,k) => {
+    const cx = x(k), cy = y(o.z), st = o.e.status;
+    ctx.beginPath(); ctx.arc(cx, cy, n > 90 ? 3 : 4.2, 0, Math.PI*2);
+    const c = st==='rej' ? col('--rej') : st==='warn' ? col('--warn') : col('--accent');
+    if(o.r.exclude){ ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle=col('--na'); ctx.lineWidth=1.6; ctx.stroke(); }
+    else { ctx.fillStyle = c; ctx.fill(); }
+    pos.push({cx, cy, o});
+  });
+  ctx.fillStyle = col('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const step = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((w-L-R)/62))));
+  pts.forEach((o,k) => { if(k % step === 0 || (k === n-1 && (n-1) % step >= step/2)) ctx.fillText(o.r.date.slice(5), x(k), h - B + 8); });
+  cv._pts = pos;
+  if(!cv._hover){
+    cv._hover = true;
+    cv.addEventListener('mousemove', ev => {
+      const rc = cv.getBoundingClientRect(), mx = ev.clientX - rc.left, my = ev.clientY - rc.top;
+      let best = null, bd = 144;
+      for(const q of cv._pts || []){ const d = (q.cx-mx)**2 + (q.cy-my)**2; if(d < bd){ bd = d; best = q; } }
+      if(!best){ tip.style.display = 'none'; return; }
+      const o = best.o;
+      tip.innerHTML = `<b class="ltr">${o.r.date}</b> · ${jdate(o.r.date)}<br>مقدار: <span class="ltr">${fmt(o.v,dec)}</span> · z: <span class="ltr">${zf(o.z)}</span><br>${STATUS[o.e.status][0]}${o.e.viol.length ? ' — <span class="ltr">' + o.e.viol.map(v => RULE[v.k].label).join(', ') + '</span>' : ''}${o.r.note ? '<br>' + esc(o.r.note) : ''}`;
+      tip.style.display = 'block';
+      tip.style.left = Math.min(best.cx + 12, rc.width - tip.offsetWidth - 4) + 'px';
+      tip.style.top = Math.max(0, best.cy - tip.offsetHeight - 10) + 'px';
+    });
+    cv.addEventListener('mouseleave', () => tip.style.display = 'none');
+  }
+}
+
+/* ---------- Stats tab ---------- */
+function statsHTML(t, res, P){
+  const runs = sortedRuns(t).filter(r => inRange(r.date));
+  const cnt = {ok:0, warn:0, rej:0, na:0}; runs.forEach(r => cnt[res[r.id].status]++);
+  const ruleCnt = {}; runs.forEach(r => res[r.id].viol.forEach(v => ruleCnt[v.k] = (ruleCnt[v.k]||0) + 1));
+  const ms = minSigma(t), rec = sigmaRules(ms);
+  const kpi = `<div class="kpis">
+    <div class="kpi"><div class="l">تعداد ران در بازه</div><div class="v">${faNum(runs.length)}</div></div>
+    <div class="kpi"><div class="l">پذیرفته</div><div class="v" style="color:var(--ok)">${faNum(cnt.ok)}</div></div>
+    <div class="kpi"><div class="l">هشدار</div><div class="v" style="color:var(--warn)">${faNum(cnt.warn)}</div></div>
+    <div class="kpi"><div class="l">رد شده</div><div class="v" style="color:var(--rej)">${faNum(cnt.rej)}</div></div>
+    <div class="kpi"><div class="l">درصد رد</div><div class="v ltr">${runs.length ? fmt(cnt.rej/runs.length*100,1)+'%' : '—'}</div></div>
+  </div>`;
+  const rows = t.levels.map((L,i) => {
+    const st = levelStats(t,i), sg = sigmaOf(t,i,st), lab = sigmaLabel(sg.sigma);
+    const teOk = sg.te != null && t.tea != null ? sg.te <= t.tea : null;
+    return `<tr><td><b>${esc(L.name)}</b>${L.lot ? `<div class="zs">لات ${esc(L.lot)}</div>` : ''}</td>
+      <td class="n">${st.n || 0}</td><td class="n">${fmt(st.mean,t.dec)}</td><td class="n">${fmt(st.sd,t.dec+1)}</td>
+      <td class="n"><b>${st.cv!=null ? fmt(st.cv,2)+'%' : '—'}</b></td>
+      <td class="n">${P[i].mean!=null ? fmt(P[i].mean,t.dec)+' ± '+fmt(P[i].sd,t.dec+1) : '—'}${P[i].src==='calc' ? ' <span class="zs">(محاسبه‌شده)</span>' : ''}</td>
+      <td class="n">${L.ref!=null ? fmt(L.ref,t.dec) : '—'}</td>
+      <td class="n">${sg.bias!=null ? (sg.bias>=0?'+':'') + fmt(sg.bias,2)+'%' : '<span class="zs">نامشخص</span>'}</td>
+      <td class="n">${sg.te!=null ? fmt(sg.te,2)+'%' : '—'} ${teOk==null ? '' : teOk ? '<span class="badge b-ok">≤TEa</span>' : '<span class="badge b-rej">&gt;TEa</span>'}</td>
+      <td class="n"><span class="sig">${sg.sigma!=null ? fmt(sg.sigma,2) : '—'}</span></td>
+      <td><span class="badge ${lab.c}">${lab.t}</span>${sg.biasAssumed && sg.sigma!=null ? '<div class="zs">بایاس=۰ فرض شد</div>' : ''}</td></tr>`;
+  }).join('');
+  const table = `<div class="card"><h3>آمار توصیفی و سیگمای هر سطح ${ui.from||ui.to ? `<span class="note">(${ui.from||'…'} تا ${ui.to||'…'})</span>` : ''}</h3>
+    <div class="tablewrap"><table><thead><tr><th>سطح</th><th>n</th><th>میانگین</th><th>SD</th><th>CV%</th><th>میانگین ± SD هدف (قواعد)</th><th>مقدار مرجع</th><th>Bias%</th><th>TE مشاهده‌شده</th><th>سیگما</th><th>ارزیابی</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note"><span class="ltr">Sigma = (TEa − |Bias|) / CV</span> &nbsp;·&nbsp; <span class="ltr">Bias% = (Lab Mean − Target) / Target × 100</span> &nbsp;·&nbsp; <span class="ltr">TE = |Bias| + 1.65 × CV</span><br>ران‌های «حذف از آمار» در محاسبات وارد نمی‌شوند.
+    ${t.tea==null ? '<br><b style="color:var(--rej)">برای محاسبهٔ سیگما، TEa را در تنظیمات وارد کنید.</b>' : ''}</p></div>`;
+  const recHTML = `<div class="card"><h3>قواعد پیشنهادی وستگارد سیگما</h3>
+    ${rec ? `<p>بر اساس کمترین سیگمای سطوح (<b class="ltr">${fmt(ms,2)}σ</b>):</p>
+      <p><b class="ltr" style="font-size:16px">${RULES.filter(r => rec.rules[r.k]).map(r => r.label).join(' / ')}</b></p>
+      <p class="note">تعداد کنترل پیشنهادی: ${rec.n}</p>
+      <button class="primary sm no-print" data-act="applySigma">اعمال این قواعد روی آزمایش</button>` : '<p class="note">برای پیشنهاد قواعد، TEa و حداقل ۲ نتیجه در هر سطح لازم است.</p>'}
+    ${Object.keys(ruleCnt).length ? `<h3 style="margin-top:18px">دفعات نقض هر قاعده در بازه</h3><div class="chips">${RULES.filter(r => ruleCnt[r.k]).map(r => `<span class="chip">${faNum(ruleCnt[r.k])} بار <b class="ltr">${r.label}</b></span>`).join('')}</div>` : ''}
+  </div>`;
+  const mdc = `<div class="card"><h3>نمودار تصمیم‌گیری روش (Method Decision Chart)</h3>
+    ${t.tea != null ? `<div class="chartbox"><canvas id="mdc" height="300"></canvas></div><p class="note">محور افقی CV% و محور عمودی |Bias|% است. هر خط مرز یک سطح سیگماست؛ نقطه‌های پایین‌تر و چپ‌تر بهترند.</p>` : '<p class="note">TEa تعریف نشده است.</p>'}</div>`;
+  return kpi + table + `<div class="grid2">${recHTML}${mdc}</div>`;
+}
+
+function drawMDC(t){
+  const cv = document.getElementById('mdc'); if(!cv || t.tea == null) return;
+  const {ctx, w, h} = setupCanvas(cv, 300);
+  const css = getComputedStyle(document.documentElement), col = k => css.getPropertyValue(k).trim();
+  const TEa = t.tea, pts = t.levels.map((L,i) => { const st = levelStats(t,i), sg = sigmaOf(t,i,st); return {name:L.name, cv:st.cv, b:Math.abs(sg.bias ?? 0)}; }).filter(p => p.cv != null);
+  const xmax = Math.max(TEa/2, ...pts.map(p => p.cv*1.2)), ymax = Math.max(TEa, ...pts.map(p => p.b*1.15));
+  const L = 44, R = 14, T = 12, B = 34;
+  const X = v => L + (w-L-R) * v / xmax, Y = v => T + (h-T-B) * (1 - v / ymax);
+  ctx.strokeStyle = col('--line'); ctx.fillStyle = col('--muted'); ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for(let k=0;k<=5;k++){ const v = ymax*k/5; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(w-R, Y(v)); ctx.stroke(); ctx.fillText(fmt(v,1), L-6, Y(v)); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for(let k=0;k<=5;k++){ const v = xmax*k/5; ctx.fillText(fmt(v,1), X(v), h-B+6); }
+  ctx.fillText('CV %', (L+w-R)/2, h-14);
+  ctx.save(); ctx.translate(12, (T+h-B)/2); ctx.rotate(-Math.PI/2); ctx.fillText('|Bias| %', 0, -6); ctx.restore();
+  const sc = {2:col('--rej'),3:'#d9822b',4:col('--warn'),5:'#5b9b5e',6:col('--ok')};
+  for(const s of [2,3,4,5,6]){
+    ctx.strokeStyle = sc[s]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(TEa)); ctx.lineTo(X(TEa/s), Y(0)); ctx.stroke();
+    ctx.fillStyle = sc[s]; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s+'σ', X(0.9*TEa/s)+5, Y(0.1*TEa));
+  }
+  pts.forEach((p,k) => {
+    ctx.beginPath(); ctx.arc(X(p.cv), Y(p.b), 6, 0, Math.PI*2); ctx.fillStyle = col('--accent'); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = col('--ink'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = 'bold 11px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillText('L' + (k+1), X(p.cv) + 9, Y(p.b));
+  });
+}
+
+/* ---------- Settings tab ---------- */
+function settingsHTML(t){
+  const lv = t.levels.map((L,i) => `<tr>
+    <td><input data-lv="${i}" data-lf="name" value="${esc(L.name)}" style="width:110px"></td>
+    <td><input data-lv="${i}" data-lf="lot" value="${esc(L.lot||'')}" style="width:100px" class="ltr"></td>
+    <td><input data-lv="${i}" data-lf="ref" value="${L.ref ?? ''}" class="num" inputmode="decimal"></td>
+    <td><input data-lv="${i}" data-lf="mean" value="${L.mean ?? ''}" class="num" inputmode="decimal"></td>
+    <td><input data-lv="${i}" data-lf="sd" value="${L.sd ?? ''}" class="num" inputmode="decimal"></td>
+    <td style="white-space:nowrap"><button class="sm" data-act="fromData" data-i="${i}" title="میانگین و SD فعلی داده‌ها را به‌عنوان مقدار هدف ثبت کن">از داده‌ها</button>
+      ${t.levels.length > 1 ? `<button class="sm danger" data-act="delLevel" data-i="${i}">حذف</button>` : ''}</td></tr>`).join('');
+  return `<div class="card"><h3>مشخصات آزمایش</h3><div class="form">
+      <div class="f">نام آزمایش<input data-set="name" value="${esc(t.name)}"></div>
+      <div class="f">واحد<input data-set="unit" value="${esc(t.unit||'')}" style="width:110px"></div>
+      <div class="f">TEa (خطای کل مجاز) %<input data-set="tea" class="num" inputmode="decimal" value="${t.tea ?? ''}" placeholder="مثلاً 10"></div>
+      <div class="f">تعداد رقم اعشار<select data-set="dec">${[0,1,2,3,4].map(d => `<option ${t.dec==d?'selected':''}>${d}</option>`).join('')}</select></div>
+    </div><p class="note">TEa را از منابعی مانند CLIA، RCPA، Ricos (تغییرات بیولوژیک) یا الزامات ملی انتخاب کنید.</p></div>
+    <div class="card"><h3>سطوح کنترل</h3>
+      <div class="tablewrap" style="max-height:none"><table><thead><tr><th>نام سطح</th><th>شمارهٔ لات</th><th>مقدار مرجع/هدف سازنده (برای Bias)</th><th>میانگین تعیین‌شده (برای قواعد)</th><th>SD تعیین‌شده (برای قواعد)</th><th></th></tr></thead><tbody>${lv}</tbody></table></div>
+      ${t.levels.length < 3 ? '<p><button class="sm" data-act="addLevel">+ افزودن سطح</button></p>' : ''}
+      <p class="note">«میانگین و SD تعیین‌شده» معمولاً از حداقل ۲۰ ران پایدار همان لات در آزمایشگاه خودتان به‌دست می‌آید و ملاک اجرای قواعد وستگارد است. «مقدار مرجع» میانگین سازنده یا میانگین گروه همتا (Peer/EQA) است و برای محاسبهٔ Bias و سیگما به کار می‌رود.</p></div>
+    <div class="card"><h3>قواعد وستگارد فعال</h3>
+      <p style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm" data-act="preset" data-p="classic">چندقاعده‌ای کلاسیک (۲ سطح)</button><button class="sm" data-act="preset" data-p="classic3">چندقاعده‌ای کلاسیک (۳ سطح)</button><button class="sm" data-act="applySigma">بر اساس سیگما</button></p>
+      <div class="rulegrid">${RULES.map(r => `<label><input type="checkbox" data-rule="${r.k}" ${t.rules[r.k]?'checked':''}><span><b>${r.label}</b> <span class="badge ${r.type==='rej'?'b-rej':'b-warn'}">${r.type==='rej'?'رد':'هشدار'}</span><small>${r.desc}</small></span></label>`).join('')}</div></div>
+    <div class="card"><h3>مدیریت داده‌ها</h3>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm" data-act="dupTest">کپی آزمایش (برای لات جدید)</button><button class="sm danger" data-act="clearRuns">پاک کردن همهٔ ران‌ها</button><button class="sm danger" data-act="delTest">حذف آزمایش</button></p></div>`;
+}
+
+/* ---------- Help ---------- */
+function helpHTML(){
+  return `<div class="card help"><h3>راهنمای استفاده</h3>
+  <ol><li>از نوار کناری «آزمایش جدید» بسازید؛ نام، واحد و TEa را وارد کنید.</li>
+  <li>در «تنظیمات آزمایش» برای هر سطح کنترل، میانگین و SD تعیین‌شده (ملاک قواعد) و مقدار مرجع سازنده/گروه همتا (ملاک Bias) را وارد کنید. اگر هنوز SD ندارید، ۲۰ ران ثبت کنید و دکمهٔ «از داده‌ها» را بزنید.</li>
+  <li>در «ثبت و جدول داده‌ها» نتیجهٔ کنترل هر ران را وارد کنید. برنامه بلافاصله پذیرش، هشدار یا رد ران را با قواعد نقض‌شده و اقدام پیشنهادی نشان می‌دهد.</li>
+  <li>نمودار لوی-جنینگز، آمار ماهانه (با انتخاب بازهٔ زمانی)، CV، Bias و سیگما را در زبانه‌های مربوط ببینید و «چاپ گزارش» بگیرید.</li>
+  <li>داده‌ها در همین رایانه (حافظهٔ مرورگر) ذخیره می‌شوند. به‌طور منظم «پشتیبان‌گیری» کنید.</li></ol>
+  <h4>قواعد وستگارد</h4><ul>${RULES.map(r => `<li><code>${r.label}</code> — ${r.desc}</li>`).join('')}</ul>
+  <p>در روش چندقاعده‌ای کلاسیک، نقض <code>1-2s</code> فقط هشدار است و باعث بررسی سایر قواعد می‌شود؛ ران تنها با نقض قواعد رد، رد می‌شود. قواعد چندرانی هم در طول هر سطح (بین ران‌ها) و هم ترکیب سطوح بررسی می‌شوند. ران‌های «حذف از آمار» در قواعد ران‌های بعدی و در محاسبات آماری وارد نمی‌شوند.</p>
+  <h4>فرمول‌ها</h4><ul>
+  <li>میانگین: <code>Mean = Σx / n</code></li>
+  <li>انحراف معیار: <code>SD = √( Σ(x − Mean)² / (n − 1) )</code></li>
+  <li>ضریب تغییرات: <code>CV% = SD / Mean × 100</code></li>
+  <li>نمرهٔ z هر نتیجه: <code>z = (x − Mean<sub>target</sub>) / SD<sub>target</sub></code></li>
+  <li>بایاس: <code>Bias% = (Lab Mean − Target) / Target × 100</code></li>
+  <li>سیگما: <code>Sigma = (TEa% − |Bias%|) / CV%</code> &nbsp;·&nbsp; خطای کل: <code>TE = |Bias| + 1.65 × CV</code></li></ul>
+  <h4>قواعد وستگارد سیگما</h4><ul>
+  <li><code>≥ 6σ</code>: 1-3s با ۲ کنترل</li><li><code>5–6σ</code>: 1-3s / 2-2s / R-4s با ۲ کنترل</li>
+  <li><code>4–5σ</code>: 1-3s / 2-2s / R-4s / 4-1s با ۴ کنترل</li><li><code>&lt; 4σ</code>: 1-3s / 2-2s / R-4s / 4-1s / 8x با حداکثر کنترل + بهبود روش</li></ul></div>`;
+}
+
+/* ---------- Print report ---------- */
+function printHTML(t, res, P){
+  const runs = sortedRuns(t).filter(r => inRange(r.date)).reverse();
+  return `<div class="print-only note" style="margin-bottom:10px">گزارش کنترل کیفی · تاریخ چاپ: ${todayISO()} (${jdate(todayISO())}) ${ui.from||ui.to ? ` · بازه: ${ui.from||'…'} تا ${ui.to||'…'}` : ''}</div>` +
+    statsHTML(t, res, P) +
+    t.levels.map((L,i) => `<div class="card"><h3>لوی-جنینگز — ${esc(L.name)}</h3><div class="chartbox"><canvas id="lj${i}" height="240"></canvas><div class="tip" id="tip${i}"></div></div></div>`).join('') +
+    `<div class="card"><h3>نتایج ران‌ها</h3>${runsTable(t, runs, res, false)}</div>
+     <div class="card"><div style="display:flex;justify-content:space-between"><span>تهیه‌کننده: ....................</span><span>تأیید مسئول فنی: ....................</span></div></div>`;
+}
+
+/* ================= Actions ================= */
+function newTest(){
+  const name = prompt('نام آزمایش (مثلاً Glucose):'); if(!name) return;
+  const t = {id:uid(), name:name.trim(), unit:'', tea:null, dec:2, rules:{...CLASSIC},
+    levels:[{id:uid(), name:'سطح ۱', lot:'', ref:null, mean:null, sd:null},{id:uid(), name:'سطح ۲', lot:'', ref:null, mean:null, sd:null}], runs:[]};
+  state.tests.push(t); state.selected = t.id; ui.tab = 'settings'; ui.lastRun = null; ui.editing = null; save(); render();
+  toast('آزمایش ساخته شد — مشخصات سطوح را وارد کنید');
+}
+
+document.getElementById('testList').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if(!li) return;
+  state.selected = li.dataset.id; ui.lastRun = null; ui.editing = null; if(ui.tab==='help') ui.tab='data'; save(); render();
+});
+$('#btnAddTest').onclick = newTest;
+$('#btnHelp').onclick = () => { ui.tab = 'help'; render(); };
+$('#btnDemo').onclick = () => loadDemo();
+$('#btnPrint').onclick = () => {
+  if(!cur()){ toast('ابتدا یک آزمایش انتخاب کنید','err'); return; }
+  ui.print = true; render(); setTimeout(() => window.print(), 150);
+};
+window.addEventListener('afterprint', () => { if(ui.print){ ui.print = false; render(); } });
+$('#btnBackup').onclick = () => {
+  download(`QC-Lab-backup-${todayISO()}.json`, JSON.stringify(state, null, 1), 'application/json');
+  toast('فایل پشتیبان ذخیره شد');
+};
+$('#fileRestore').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const s = JSON.parse(rd.result); if(!s || !Array.isArray(s.tests)) throw 0;
+      if(!confirm(`فایل شامل ${s.tests.length} آزمایش است. داده‌های فعلی جایگزین شوند؟`)) return;
+      state = s; if(!cur()) state.selected = state.tests[0]?.id || null; ui.lastRun = null; save(); render(); toast('داده‌ها بازیابی شد');
+    }catch(err){ toast('فایل پشتیبان معتبر نیست','err'); }
+  };
+  rd.readAsText(f); e.target.value = '';
+};
+function download(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+const main = $('#main');
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act, t = cur();
+  if(b.tagName === 'A') e.preventDefault();
+  switch(act){
+    case 'newTest': return newTest();
+    case 'demo': return loadDemo();
+    case 'tab': ui.tab = b.dataset.k; ui.editing = null; return render();
+    case 'clearRange': ui.from = ui.to = ''; return render();
+    case 'cancelEdit': ui.editing = null; return render();
+    case 'edit': ui.editing = b.dataset.id; ui.lastRun = null; render(); $('#fV0')?.focus(); window.scrollTo({top:0, behavior:'smooth'}); return;
+    case 'excl': { const r = t.runs.find(x => x.id === b.dataset.id); r.exclude = !r.exclude; save(); render(); toast(r.exclude ? 'ران از محاسبات آماری حذف شد' : 'ران به محاسبات بازگشت'); return; }
+    case 'delRun': if(confirm('این ران حذف شود؟')){ t.runs = t.runs.filter(x => x.id !== b.dataset.id); if(ui.lastRun===b.dataset.id) ui.lastRun=null; save(); render(); } return;
+    case 'csv': return exportCSV(t);
+    case 'fromData': {
+      const i = +b.dataset.i, st = levelStats(t, i, true);
+      if(st.n < 2){ toast('حداقل ۲ داده لازم است','err'); return; }
+      if(st.n < 20 && !confirm(`فقط ${st.n} داده موجود است (توصیه: حداقل ۲۰). ادامه می‌دهید؟`)) return;
+      const d = t.dec + 2; t.levels[i].mean = +st.mean.toFixed(d); t.levels[i].sd = +st.sd.toFixed(d);
+      save(); render(); toast(`میانگین ${fmt(st.mean,t.dec)} و SD ${fmt(st.sd,t.dec+1)} ثبت شد`); return;
+    }
+    case 'addLevel': t.levels.push({id:uid(), name:'سطح ' + faNum(t.levels.length+1), lot:'', ref:null, mean:null, sd:null}); save(); return render();
+    case 'delLevel': {
+      const i = +b.dataset.i;
+      if(!confirm(`«${t.levels[i].name}» و همهٔ نتایج آن حذف شود؟`)) return;
+      t.levels.splice(i,1); t.runs.forEach(r => r.values.splice(i,1)); save(); return render();
+    }
+    case 'preset': t.rules = {...(b.dataset.p === 'classic3' ? CLASSIC3 : CLASSIC)}; save(); render(); toast('قواعد به‌روزرسانی شد'); return;
+    case 'applySigma': {
+      const rec = sigmaRules(minSigma(t));
+      if(!rec){ toast('برای محاسبهٔ سیگما، TEa و داده کافی لازم است','err'); return; }
+      t.rules = {...rec.rules}; save(); render(); toast('قواعد وستگارد سیگما اعمال شد'); return;
+    }
+    case 'dupTest': {
+      const c = JSON.parse(JSON.stringify(t)); c.id = uid(); c.name = t.name + ' (لات جدید)'; c.runs = [];
+      c.levels.forEach(L => { L.id = uid(); L.lot = ''; L.mean = null; L.sd = null; });
+      state.tests.push(c); state.selected = c.id; save(); render(); toast('کپی ساخته شد — مقادیر لات جدید را وارد کنید'); return;
+    }
+    case 'clearRuns': if(confirm('همهٔ ران‌های این آزمایش پاک شود؟ این کار برگشت‌پذیر نیست.')){ t.runs = []; ui.lastRun = null; save(); render(); } return;
+    case 'delTest': if(confirm(`آزمایش «${t.name}» و همهٔ داده‌هایش حذف شود؟`)){ state.tests = state.tests.filter(x => x.id !== t.id); state.selected = state.tests[0]?.id || null; ui.tab = 'data'; save(); render(); } return;
+  }
+});
+
+main.addEventListener('submit', e => {
+  if(e.target.id !== 'runForm') return;
+  e.preventDefault();
+  const t = cur(), date = $('#fDate').value;
+  if(!date){ toast('تاریخ را وارد کنید','err'); return; }
+  const values = t.levels.map((L,i) => num($('#fV'+i).value));
+  const bad = t.levels.findIndex((L,i) => $('#fV'+i).value.trim() !== '' && values[i] == null);
+  if(bad >= 0){ toast(`مقدار «${t.levels[bad].name}» عدد معتبر نیست`,'err'); return; }
+  if(values.every(v => v == null)){ toast('حداقل یک مقدار وارد کنید','err'); return; }
+  const note = $('#fNote').value.trim();
+  if(ui.editing){
+    const r = t.runs.find(x => x.id === ui.editing); Object.assign(r, {date, values, note}); ui.lastRun = r.id; ui.editing = null;
+  } else {
+    const r = {id:uid(), date, ts:Date.now(), values, note, exclude:false}; t.runs.push(r); ui.lastRun = r.id;
+  }
+  save(); render();
+  const st = evaluate(t).res[ui.lastRun].status;
+  if(st === 'rej') toast('ران رد شد — جزئیات را ببینید','err');
+  setTimeout(() => $('#fV0')?.focus(), 30);
+});
+
+main.addEventListener('change', e => {
+  const el = e.target, t = cur(); if(!t && !el.dataset.ui) return;
+  if(el.dataset.ui){ ui[el.dataset.ui] = el.value; return render(); }
+  if(el.dataset.set){
+    const k = el.dataset.set;
+    if(k === 'tea'){ const v = num(el.value); if(el.value.trim() && (v == null || v <= 0)){ toast('TEa نامعتبر است','err'); return render(); } t.tea = v; }
+    else if(k === 'dec') t.dec = +el.value;
+    else t[k] = el.value.trim() || (k === 'name' ? t.name : '');
+    save(); return render();
+  }
+  if(el.dataset.lv != null){
+    const L = t.levels[+el.dataset.lv], f = el.dataset.lf;
+    if(['ref','mean','sd'].includes(f)){
+      const v = num(el.value);
+      if(el.value.trim() && v == null){ toast('عدد معتبر وارد کنید','err'); return render(); }
+      if(f === 'sd' && v != null && v <= 0){ toast('SD باید بزرگ‌تر از صفر باشد','err'); return render(); }
+      L[f] = v;
+    } else L[f] = el.value.trim();
+    save(); return render();
+  }
+  if(el.dataset.rule){ t.rules[el.dataset.rule] = el.checked ? 1 : 0; save(); return render(); }
+});
+
+function exportCSV(t){
+  const {res} = evaluate(t);
+  const head = ['Date','Jalali', ...t.levels.flatMap(L => [L.name, L.name+' z']), 'Status','Rules','Excluded','Note'];
+  const q = s => `"${String(s ?? '').replace(/"/g,'""')}"`;
+  const lines = [head.map(q).join(',')];
+  sortedRuns(t).filter(r => inRange(r.date)).forEach(r => {
+    const e = res[r.id];
+    lines.push([r.date, jdate(r.date), ...t.levels.flatMap((L,i) => [r.values[i] ?? '', e.z[i] != null ? e.z[i].toFixed(2) : '']),
+      STATUS[e.status][0], e.viol.map(v => RULE[v.k].label).join(' '), r.exclude ? 'yes' : '', r.note || ''].map(q).join(','));
+  });
+  download(`${t.name}-QC-${todayISO()}.csv`, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ================= Demo data ================= */
+function loadDemo(){
+  let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => { let u = 0, v = 0; while(!u) u = rnd(); while(!v) v = rnd(); return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); };
+  const dayISO = k => { const d = new Date(); d.setDate(d.getDate() - k); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+  const mk = (name, unit, tea, dec, lv, nRuns, bias, events) => {
+    const levels = lv.map((l,i) => ({id:uid(), name:'سطح ' + faNum(i+1), lot:'L' + (24100+i*7), ref:l.ref, mean:+(l.ref*(1+bias)).toFixed(dec+1), sd:l.sd}));
+    const runs = [];
+    for(let k=0;k<nRuns;k++){
+      const values = levels.map((L,i) => {
+        let z = gauss() * 0.9;
+        const ev = events[k]; if(ev && ev[i] != null) z = ev[i];
+        return +(L.mean + z * L.sd).toFixed(dec);
+      });
+      runs.push({id:uid(), date:dayISO(nRuns - k), ts:k, values, note: events[k]?.note || '', exclude:false});
+    }
+    return {id:uid(), name, unit, tea, dec, rules:{...CLASSIC}, levels, runs};
+  };
+  const ev1 = {17:[3.4, 0.6, ], 24:[2.4,-2.3], 30:[1.3,1.2], 31:[1.5,1.4], 32:[2.3,2.2], 33:[0.5, 0.8]};
+  ev1[33].note = 'پس از کالیبراسیون مجدد'; ev1[32].note = '';
+  const ev2 = {12:[2.3, 0.4]};
+  const tests = [
+    mk('Glucose', 'mg/dL', 8, 1, [{ref:100, sd:2.2},{ref:250, sd:5.0}], 40, 0.015, ev1),
+    mk('Cholesterol', 'mg/dL', 10, 1, [{ref:180, sd:2.6},{ref:260, sd:3.6}], 40, 0.006, ev2),
+    mk('Creatinine', 'mg/dL', 10, 2, [{ref:1.0, sd:0.045},{ref:4.0, sd:0.14}], 40, 0.03, {})
+  ];
+  tests[1].rules = {'1_3s':1,'2_2s':1,'R_4s':1};
+  state.tests.push(...tests); state.selected = tests[0].id; ui.tab = 'data'; ui.lastRun = null; save(); render();
+  toast('سه آزمایش نمونه اضافه شد');
+}
+
+window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if(['chart','stats'].includes(ui.tab)) render(); }, 150); });
+render();
+</script>
+</body>
+</html>
