@@ -2,7 +2,11 @@
 
 برنامهٔ آفلاین کنترل کیفی آزمایشگاه برای ویندوز، با قوانین وستگارد، محاسبهٔ SD، CV، Bias و سیگما.
 
-## اجرا
+## دانلود
+**[⬇ دانلود نصب‌کننده (QC-Lab-Setup.exe)](https://github.com/puberty-ux/faizi/raw/main/QC-Lab-Setup.exe)** — ویندوز ۱۰ و ۱۱، ۳۲ و ۶۴ بیتی.
+اگر پیام «Windows protected your PC» آمد، روی **More info ← Run anyway** بزنید.
+
+## اجرای بدون نصب
 1. مخزن را دانلود کنید (**Code ← Download ZIP**) و از حالت فشرده خارج کنید، مثلاً در `C:\QC-Lab`.
 2. روی **`QC-Lab.bat`** دوبار کلیک کنید. برنامه در یک پنجرهٔ مستقل (Microsoft Edge یا Chrome) باز می‌شود.
 3. نصب و اینترنت لازم نیست.
